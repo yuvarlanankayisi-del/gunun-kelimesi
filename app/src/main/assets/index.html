@@ -1,5 +1,5 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Günün Kelimesi</title><script id="gk-ota-loader">
-const APP_VER=15;
+const APP_VER=16;
 (function(){if(window.parent!==window)return;try{
  var v=+localStorage.getItem('gk_ota_v')||0,h=localStorage.getItem('gk_ota_html'),n=+localStorage.getItem('gk_ota_try')||0;
  var drop=function(){localStorage.removeItem('gk_ota_html');localStorage.removeItem('gk_ota_v');localStorage.setItem('gk_ota_try','0')};
@@ -412,7 +412,9 @@ const vakti=()=>SAAT.filter(h=>new Date().getHours()>=h).length;
 const tbLog=()=>ls.get('tb_log',[]),tbFavlar=()=>ls.get('tb_fav',[]);
 /* siradaki tablo: hic gorulmemis olan, yoksa en eski gorulen */
 function tbSiradaki(liste,log){const son={};log.forEach((x,i)=>son[x.id]=i+1);let en=null;for(const x of liste){const k=son[x.id]||0;if(en===null||k<en.k)en={x,k};if(!k)break}return en.x}
-const tbBugun=()=>tbLog().filter(x=>x.d===today());
+const tbBugun=()=>tbLog().filter(x=>x.d===today()&&!x.eski);
+/* bir kereye mahsus (26.12.2026): o gunun tablolari gecmiste kalir, yuvalara yeni tablolar gelir */
+if(today()==='2026-12-26'&&!ls.get('tb_yenile16',0)){ls.set('tb_log',tbLog().map(x=>x.d===today()?{...x,eski:1}:x));ls.set('tb_yenile16',1)}
 /* gosterilecek yuva: elle secilen; yoksa vakti gelmis ama gorulmemis ilk yuva; o da yoksa son gorulen */
 function tbYuva(){if(tbSec!=null)return tbSec;const l=tbBugun();for(let i=0;i<vakti();i++)if(!l.some(x=>x.s===i))return i;return l.reduce((m,x)=>Math.max(m,x.s),0)}
 /* tablo ancak gercekten ekranda gorununce gorulmus sayilir */
@@ -444,7 +446,7 @@ function tbFav(){if(!TBD)return;const t=TBD.j,f=tbFavlar(),var_=f.some(x=>x.id==
  ls.set('tb_fav',var_?f.filter(x=>x.id!==t.id):[...f,{id:t.id,baslik:t.baslik,ressam:t.ressam,yil:t.yil}]);
  const h=$('#tb .heart');h.classList.toggle('on',!var_);h.textContent=var_?'♡':'♥';h.classList.remove('pp','rm');void h.offsetWidth;if(var_)h.classList.add('rm');else burst(h)}
 function tbCiz(){const el=$('#tb');if(!el)return;
- const sec=tbYuva(),log=tbLog().filter(x=>x.d===today());
+ const sec=tbYuva(),log=tbBugun();
  const sl=tbGecmisten?'<div class="slot"><button onclick="tbDon()">‹ Bugünün tablosuna dön</button></div>':`<div class="slot">${SAAT.map((h,i)=>`<button class="${i===sec?'on':''}${log.some(x=>x.s===i)?'':' kilit'}" onclick="tbSlot(${i})">${i+1}. · ${saatAd(i)}</button>`).join('')}</div>`;
  if(tbYuk||tbHata||!TBD){el.innerHTML=sl+(tbYuk?'<div class="ld"><div class="ldd"><i></i><i></i><i></i></div><p>Tablo geliyor…</p></div>':'<div class="ld"><p>Tablo alınamadı</p><small>İnternet bağlantını kontrol et.</small><br><button class="ghost" onclick="tbYukle()">Tekrar dene</button></div>');return}
  const t=TBD.j,f=tbFavMi(t.id);el.innerHTML=sl+`<small class="ust">Günün Tablosu</small><div class="tbas"><h2>${esc(t.baslik)}</h2><button class="heart${f?' on':''}" onclick="tbFav()" aria-label="Favori">${f?'♥':'♡'}</button></div><div class="kim">${esc(t.ressam)} · ${esc(t.yil)}</div><div class="cerceve" onclick="turAc()"><img src="${TBU}" alt="${esc(t.baslik)}" width="${+t.genislik}" height="${+t.yukseklik}"></div><p>${esc(t.ozet)}</p><button class="pri" onclick="turAc()">Detayları gez</button>`}

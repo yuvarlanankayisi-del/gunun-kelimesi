@@ -122,7 +122,9 @@ nav button.mu{flex:0 0 54px;padding:11px 0}nav button.mu svg{width:22px;height:2
 #nok{display:flex;gap:5px}#nok i{width:6px;height:6px;border-radius:50%;background:#ffffff40;transition:background .4s}#nok i.on{background:#f0c9b8}
 #kapa{position:absolute;right:12px;top:12px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:#0008;color:#fff;font-size:1.1rem}
 @media (prefers-reduced-motion:reduce){#deck>.kart,#kam{transition:none}}
-</style></head><body><svg width="0" height="0" style="position:absolute"><filter id="pw"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter></svg><div id="app"><div id="deck"><main id="m" class="kart"></main><section id="tb" class="kart"></section></div><div id="gec"><button class="on" onclick="kartGec(0)">Kelime</button><button onclick="kartGec(1)">Tablo</button></div><nav id="nv"></nav></div><div class="ov" id="ov"></div><div class="ov" id="st"></div><div id="tur"></div><script>
+#toz{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+#deck,#gec{-webkit-user-select:none;user-select:none}
+</style></head><body><svg width="0" height="0" style="position:absolute"><filter id="pw"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter></svg><div id="app"><div id="deck"><main id="m" class="kart"></main><section id="tb" class="kart"></section></div><div id="gec"><button class="on" onclick="kartGec(0)">Kelime</button><button onclick="kartGec(1)">Tablo</button></div><nav id="nv"></nav></div><div class="ov" id="ov"></div><div class="ov" id="st"></div><div id="tur"></div><canvas id="toz" aria-hidden="true"></canvas><script>
 if(window.__OTA)throw new Error("ota-frame");
 const CATS={k:['Kitaplar ve edebiyat','#7a2e3e'],p:['Parfüm ve koku','#a04a63'],c:['Kahve kültürü','#8a4a38'],w:['Kış','#5b6a8c']};
 const W=[
@@ -430,6 +432,28 @@ function turKapat(){clearTimeout(turZ);$('#tur').className=''}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('#tur').classList.contains('on')){oynat=false;turGoster()}});
 const cizKelime=render;render=function(a){cizKelime(a);$('#gec').classList.toggle('yok',tab!=='today');if(tab!=='today'&&kartNo)kartGec(0)};
 kartKoy(0);
+/* parmagi izleyen bordo tozlar */
+(function(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const cv=$('#toz'),g=cv.getContext('2d'),P=[];let bas=false,fx=0,fy=0,t0=0,son=0,raf=0,borc=0,W=0,H=0;
+ const boy=()=>{const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)};
+ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.283*Math.random());
+ function ekle(){const uzak=Math.random()<.14,al=Math.random()<.06;
+  P.push({x:uzak?Math.random()*W:fx+gauss()*44,y:uzak?Math.random()*H:fy+gauss()*44,uzak,al,vx:(Math.random()-.5)*14,vy:(Math.random()-.5)*14-4,
+   r:al?.7+Math.random()*.6:.6+Math.random()*Math.random()*1.7,a:al?.85:uzak?.22+Math.random()*.2:.28+Math.random()*.4,yas:0,om:1.4+Math.random()*1.6})}
+ function kare(now){const dt=Math.min((now-son)/1000,.05);son=now;g.clearRect(0,0,W,H);
+  if(bas){const sure=(now-t0)/1000;borc+=dt*(38+Math.min(sure/8,1)*170);while(borc>=1&&P.length<650){ekle();borc--}}
+  for(let i=P.length-1;i>=0;i--){const q=P[i];q.yas+=dt*(bas?1:2.2);if(q.yas>=q.om){P.splice(i,1);continue}
+   if(bas&&!q.uzak){q.vx+=(fx-q.x)*dt*1.3;q.vy+=(fy-q.y)*dt*1.3}
+   q.vx*=1-dt*1.8;q.vy*=1-dt*1.8;q.x+=q.vx*dt;q.y+=q.vy*dt;
+   g.globalAlpha=q.a*Math.min(1,q.yas*4)*Math.min(1,(q.om-q.yas)*1.8);g.fillStyle=q.al?'#d4142c':'#7a2e3e';g.beginPath();g.arc(q.x,q.y,q.r,0,6.283);g.fill()}
+  raf=bas||P.length?requestAnimationFrame(kare):0;if(!raf)g.clearRect(0,0,W,H)}
+ const nokta=e=>{fx=e.touches[0].clientX;fy=e.touches[0].clientY};
+ const d=$('#deck');
+ d.addEventListener('touchstart',e=>{if(tab!=='today')return;if(!raf)boy();nokta(e);bas=true;borc=6;t0=son=performance.now();if(!raf)raf=requestAnimationFrame(kare)},{passive:true});
+ d.addEventListener('touchmove',nokta,{passive:true});
+ const birak=e=>{if(!e.touches.length)bas=false};d.addEventListener('touchend',birak);d.addEventListener('touchcancel',birak);
+ d.addEventListener('contextmenu',e=>e.preventDefault());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)bas=false})})();
 once8();fixExt();startDay();render(false);welcome();window.__GKREADY=1;try{localStorage.setItem("gk_ota_try","0")}catch(e){}
 setTimeout(()=>{if(navigator.onLine!==false)checkUpdate(false)},2000);
 </script></body></html>

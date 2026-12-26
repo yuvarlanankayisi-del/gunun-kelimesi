@@ -1,5 +1,5 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Günün Kelimesi</title><script id="gk-ota-loader">
-const APP_VER=11;
+const APP_VER=12;
 (function(){if(window.parent!==window)return;try{
  var v=+localStorage.getItem('gk_ota_v')||0,h=localStorage.getItem('gk_ota_html'),n=+localStorage.getItem('gk_ota_try')||0;
  var drop=function(){localStorage.removeItem('gk_ota_html');localStorage.removeItem('gk_ota_v');localStorage.setItem('gk_ota_try','0')};
@@ -126,6 +126,9 @@ nav button.mu{flex:0 0 54px;padding:11px 0}nav button.mu svg{width:22px;height:2
 #toz2{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;transition:opacity .7s}
 #toz{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 #deck,#gec{-webkit-user-select:none;user-select:none}
+.slot{display:flex;gap:8px;margin:0 0 14px;flex:none}.slot button{flex:1;border:1px solid var(--line);background:#fffaf6;color:var(--mut);border-radius:14px;padding:5px 0;font:.8rem Georgia}.slot button.on{background:var(--acc);border-color:var(--acc);color:#fff}.slot button.kilit{border-style:dashed;opacity:.7}
+.tbas{display:flex;align-items:center;gap:8px}.tbas h2{flex:1}
+.tbl{display:block;width:100%;text-align:left;font:inherit;border:0;color:var(--ink)}
 </style></head><body><svg width="0" height="0" style="position:absolute"><filter id="pw"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter></svg><div id="app"><div id="deck"><main id="m" class="kart"></main><section id="tb" class="kart"></section></div><div id="gec"><button class="on" onclick="kartGec(0)">Kelime</button><button onclick="kartGec(1)">Tablo</button></div><nav id="nv"></nav></div><div class="ov" id="ov"></div><div class="ov" id="st"></div><div id="tur"></div><canvas id="toz2" aria-hidden="true"></canvas><canvas id="toz" aria-hidden="true"></canvas><script>
 if(window.__OTA)throw new Error("ota-frame");
 const CATS={k:['Kitaplar ve edebiyat','#7a2e3e'],p:['Parfüm ve koku','#a04a63'],c:['Kahve kültürü','#8a4a38'],w:['Kış','#5b6a8c']};
@@ -386,20 +389,53 @@ let kartNo=0,TBD=null,TBU='',tbYuk=false,adim=0,turZ=null,oynat=true;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function idb(mod,fn){return new Promise((ok,no)=>{const o=indexedDB.open('gk_tablo',1);o.onupgradeneeded=()=>o.result.createObjectStore('t');o.onerror=()=>no(o.error);o.onsuccess=()=>{const tx=o.result.transaction('t',mod),r=fn(tx.objectStore('t'));tx.oncomplete=()=>{o.result.close();ok(r.result)};tx.onerror=()=>no(tx.error)}})}
 async function tbAl(u,tur){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{const r=await fetch(u,{signal:c.signal,cache:'no-cache'});if(!r.ok)throw 0;return await r[tur]()}finally{clearTimeout(t)}}
-async function tbYukle(){if(tbYuk||(TBD&&TBD.gun===today()))return;tbYuk=true;tbCiz();
- let son=null;try{son=await idb('readonly',s=>s.get('son'))}catch(e){}
- try{if(son&&son.gun===today())tbKoy(son);else{
-   const l=await tbAl(TB_URL+'index.json','json');if(!l.length)throw 0;
-   let gor=ls.get('tb_gor',[]).filter(id=>l.some(x=>x.id===id));if(gor.length>=l.length)gor=[];
-   const id=l.find(x=>!gor.includes(x.id)).id,j=await tbAl(TB_URL+id+'/tablo.json','json'),b=await tbAl(TB_URL+id+'/resim.jpg','blob');
-   const yeni={gun:today(),j,b};try{await idb('readwrite',s=>s.put(yeni,'son'))}catch(e){}
-   ls.set('tb_gor',[...gor,id]);tbKoy(yeni)}}
- catch(e){if(son)tbKoy(son)}
- tbYuk=false;tbCiz()}
+const SAAT=[0,13,20];
+let tbSec=null,tbGecmisten=null,tbHata=false;
+const saatAd=i=>pad(SAAT[i])+':00';
+const vakti=()=>SAAT.filter(h=>new Date().getHours()>=h).length;
+const tbLog=()=>ls.get('tb_log',[]),tbFavlar=()=>ls.get('tb_fav',[]);
+/* siradaki tablo: hic gorulmemis olan, yoksa en eski gorulen */
+function tbSiradaki(liste,log){const son={};log.forEach((x,i)=>son[x.id]=i+1);let en=null;for(const x of liste){const k=son[x.id]||0;if(en===null||k<en.k)en={x,k};if(!k)break}return en.x}
+const tbBugun=()=>tbLog().filter(x=>x.d===today());
+/* gosterilecek yuva: elle secilen; yoksa vakti gelmis ama gorulmemis ilk yuva; o da yoksa son gorulen */
+function tbYuva(){if(tbSec!=null)return tbSec;const l=tbBugun();for(let i=0;i<vakti();i++)if(!l.some(x=>x.s===i))return i;return l.reduce((m,x)=>Math.max(m,x.s),0)}
+/* tablo ancak gercekten ekranda gorununce gorulmus sayilir */
+function tbGoruldu(){if(tbGecmisten||tab!=='today'||kartNo!==1||!TBD)return;const s=tbYuva();tbSec=s;
+ if(tbBugun().some(x=>x.s===s))return;const t=TBD.j,log=tbLog();log.push({d:today(),s,id:t.id,baslik:t.baslik,ressam:t.ressam,yil:t.yil});ls.set('tb_log',log.slice(-300))}
+async function tbGetir(id){let k=null;try{k=await idb('readonly',s=>s.get('t:'+id))}catch(e){}if(k)return k;
+ const j=await tbAl(TB_URL+id+'/tablo.json','json'),b=await tbAl(TB_URL+id+'/resim.jpg','blob');k={j,b};try{await idb('readwrite',s=>s.put(k,'t:'+id))}catch(e){}return k}
+let tbListe=null,tbListeGun='';
+async function tbYukle(){if(tbYuk)return;const anahtar=today()+':'+vakti();
+ /* yeni vakit geldiyse secimi birak */
+ if(anahtar!==tbAnahtar){tbAnahtar=anahtar;tbSec=null;tbGecmisten=null}
+ const kayit=()=>tbBugun().find(x=>x.s===tbYuva());
+ const bilinen=tbGecmisten||(kayit()||{}).id;
+ if(TBD&&bilinen===TBD.j.id){tbHata=false;tbGoruldu();tbCiz();return}
+ tbYuk=true;tbHata=false;tbCiz();
+ try{let id=bilinen;
+  if(!id){if(!tbListe||tbListeGun!==anahtar){try{tbListe=await tbAl(TB_URL+'index.json','json');tbListeGun=anahtar;ls.set('tb_liste',tbListe)}catch(e){tbListe=ls.get('tb_liste',null)}}
+   if(!tbListe||!tbListe.length)throw 0;id=tbSiradaki(tbListe,tbLog()).id}
+  if(!TBD||TBD.j.id!==id)tbKoy(await tbGetir(id))}
+ catch(e){tbHata=true}
+ tbYuk=false;if(!tbHata)tbGoruldu();tbCiz()}
+let tbAnahtar='';
 function tbKoy(k){if(TBU)URL.revokeObjectURL(TBU);TBD=k;TBU=URL.createObjectURL(k.b)}
+async function tbSlot(i){if(tbYuk)return;tbSec=i;tbGecmisten=null;await tbYukle();$('#tb').scrollTop=0}
+function tbAc(id){tab='today';tbGecmisten=id;render();kartGec(1);$('#tb').scrollTop=0}
+function tbDon(){tbGecmisten=null;tbSec=null;tbYukle()}
+const tbFavMi=id=>tbFavlar().some(x=>x.id===id);
+function tbFav(){if(!TBD)return;const t=TBD.j,f=tbFavlar(),var_=f.some(x=>x.id===t.id);
+ ls.set('tb_fav',var_?f.filter(x=>x.id!==t.id):[...f,{id:t.id,baslik:t.baslik,ressam:t.ressam,yil:t.yil}]);
+ const h=$('#tb .heart');h.classList.toggle('on',!var_);h.textContent=var_?'♡':'♥';h.classList.remove('pp','rm');void h.offsetWidth;if(var_)h.classList.add('rm');else burst(h)}
 function tbCiz(){const el=$('#tb');if(!el)return;
- if(!TBD){el.innerHTML=tbYuk?'<div class="ld"><div class="ldd"><i></i><i></i><i></i></div><p>Günün tablosu geliyor…</p></div>':'<div class="ld"><p>Tablo alınamadı</p><small>İnternet bağlantını kontrol et.</small><br><button class="ghost" onclick="tbYukle()">Tekrar dene</button></div>';return}
- const t=TBD.j;el.innerHTML=`<small class="ust">Günün Tablosu</small><h2>${esc(t.baslik)}</h2><div class="kim">${esc(t.ressam)} · ${esc(t.yil)}</div><div class="cerceve" onclick="turAc()"><img src="${TBU}" alt="${esc(t.baslik)}" width="${+t.genislik}" height="${+t.yukseklik}"></div><p>${esc(t.ozet)}</p><button class="pri" onclick="turAc()">Detayları gez</button>`}
+ const sec=tbYuva(),log=tbLog().filter(x=>x.d===today());
+ const sl=tbGecmisten?'<div class="slot"><button onclick="tbDon()">‹ Bugünün tablosuna dön</button></div>':`<div class="slot">${SAAT.map((h,i)=>`<button class="${i===sec?'on':''}${log.some(x=>x.s===i)?'':' kilit'}" onclick="tbSlot(${i})">${i+1}. · ${saatAd(i)}</button>`).join('')}</div>`;
+ if(tbYuk||tbHata||!TBD){el.innerHTML=sl+(tbYuk?'<div class="ld"><div class="ldd"><i></i><i></i><i></i></div><p>Tablo geliyor…</p></div>':'<div class="ld"><p>Tablo alınamadı</p><small>İnternet bağlantını kontrol et.</small><br><button class="ghost" onclick="tbYukle()">Tekrar dene</button></div>');return}
+ const t=TBD.j,f=tbFavMi(t.id);el.innerHTML=sl+`<small class="ust">Günün Tablosu</small><div class="tbas"><h2>${esc(t.baslik)}</h2><button class="heart${f?' on':''}" onclick="tbFav()" aria-label="Favori">${f?'♥':'♡'}</button></div><div class="kim">${esc(t.ressam)} · ${esc(t.yil)}</div><div class="cerceve" onclick="turAc()"><img src="${TBU}" alt="${esc(t.baslik)}" width="${+t.genislik}" height="${+t.yukseklik}"></div><p>${esc(t.ozet)}</p><button class="pri" onclick="turAc()">Detayları gez</button>`}
+function tbListeEk(){if(tab==='today')return;const gec=tab==='past',l=gec?tbLog().slice().reverse():tbFavlar().slice().reverse();if(!l.length)return;
+ $('#m').insertAdjacentHTML('beforeend',`<div class="pad"><h3 style="color:var(--acc);margin-bottom:10px">${gec?'Geçmiş tablolar':'Favori tablolar'}</h3>${l.map(x=>`<button class="item tbl" style="--acc:#7a2e3e;animation:none" onclick="tbAc('${esc(x.id)}')"><b>${esc(x.baslik)}</b><small>${esc(x.ressam)} · ${esc(x.yil)}${gec?' · '+x.d.split('-').reverse().join('.')+' '+saatAd(x.s):''}</small></button>`).join('')}</div>`)}
+setInterval(()=>{if(!document.hidden&&tbAnahtar&&tbAnahtar!==today()+':'+vakti()&&!$('#tur').classList.contains('on'))tbYukle()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tbAnahtar&&!$('#tur').classList.contains('on'))tbYukle()});
 
 /* kart gecisi */
 function kartKoy(p){const a=$('#m'),b=$('#tb');[[a,p],[b,p-1]].forEach(([el,u])=>{const m=Math.min(Math.abs(u),1);el.style.transform=`translateX(${-u*104}%) scale(${1-m*.08})`;el.style.opacity=1-m*.45;el.classList.toggle('ara',m>.01&&m<.99)})}
@@ -432,7 +468,7 @@ function turIleri(f,el){if(el)oynat=false;adim=Math.max(0,Math.min(TBD.j.detayla
 function turOynat(){oynat=!oynat;if(oynat&&adim>TBD.j.detaylar.length)adim=0;turGoster()}
 function turKapat(){clearTimeout(turZ);$('#tur').className=''}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('#tur').classList.contains('on')){oynat=false;turGoster()}});
-const cizKelime=render;render=function(a){cizKelime(a);$('#gec').classList.toggle('yok',tab!=='today');if(tab!=='today'&&kartNo)kartGec(0)};
+const cizKelime=render;render=function(a){cizKelime(a);tbListeEk();$('#gec').classList.toggle('yok',tab!=='today');if(tab!=='today'&&kartNo)kartGec(0)};
 kartKoy(0);
 setTimeout(tbYukle,1200);
 /* parmagi izleyen bordo tozlar: #toz hareketli taneler, #toz2 basili tutunca biriken ortu */

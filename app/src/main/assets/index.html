@@ -1,5 +1,5 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Günün Kelimesi</title><script id="gk-ota-loader">
-const APP_VER=13;
+const APP_VER=14;
 (function(){if(window.parent!==window)return;try{
  var v=+localStorage.getItem('gk_ota_v')||0,h=localStorage.getItem('gk_ota_html'),n=+localStorage.getItem('gk_ota_try')||0;
  var drop=function(){localStorage.removeItem('gk_ota_html');localStorage.removeItem('gk_ota_v');localStorage.setItem('gk_ota_try','0')};
@@ -112,12 +112,12 @@ nav button.mu{flex:0 0 54px;padding:11px 0}nav button.mu svg{width:22px;height:2
 #tur{position:fixed;inset:0;z-index:8;background:#140e10;color:#f8eee8;display:none;flex-direction:column}
 #tur.on{display:flex;animation:fd .4s both}@keyframes fd{from{opacity:0}}
 #sah{flex:1;position:relative;overflow:hidden;min-height:0}
-#kam{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 1.5s cubic-bezier(.45,.05,.2,1)}
+#kam{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 1.95s cubic-bezier(.45,.05,.2,1)}
 #kam img{display:block;width:100%;height:100%}
 #alt{padding:12px 20px 10px;height:34%;display:flex;flex-direction:column}
 #yz{flex:1;overflow:auto;animation:up .6s both}
 #yz h3{font-size:1.2rem;color:#f0c9b8;margin-bottom:6px}
-#yz .src{color:#b59ea3}
+#yz .src{color:#b59ea3;font-size:.62rem;line-height:1.3;opacity:.8;margin-top:8px}
 .kon{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px}
 .kon button{background:none;border:1px solid #ffffff30;color:#f8eee8;border-radius:20px;padding:8px 16px;font-size:.9rem}
 #nok{display:flex;gap:5px}#nok i{width:6px;height:6px;border-radius:50%;background:#ffffff40;transition:background .4s}#nok i.on{background:#f0c9b8}
@@ -459,11 +459,11 @@ function turGoster(){clearTimeout(turZ);const t=TBD.j,n=t.detaylar.length,d=t.de
  if(d){const[y1,x1,y2,x2]=d.kutu;cx=(x1+x2)/2000*W0;cy=(y1+y2)/2000*H0;z=Math.max(sig,Math.min(sw/((x2-x1)/1000*W0*1.35),shh/((y2-y1)/1000*H0*1.35),sig*5))}
  const sinir=(v,ek,boy)=>boy<=ek?(ek-boy)/2:Math.min(0,Math.max(ek-boy,v));
  k.style.width=W0+'px';k.style.height=H0+'px';k.style.transform=`translate(${sinir(sw/2-cx*z,sw,W0*z)}px,${sinir(shh/2-cy*z,shh,H0*z)}px) scale(${z})`;
- const y=$('#yz');y.innerHTML=d?`<h3>${esc(d.baslik)}</h3><div>${esc(d.metin)}</div>`:adim===0?`<h3>${esc(t.baslik)}</h3><div>${esc(t.ozet)}</div>`:`<h3>Tablonun hikayesi</h3><div>${esc(t.hikaye)}</div><p class="src">Görsel: Wikimedia Commons (${esc(t.kaynak.lisans.split('|')[0].trim())}) · Bilgi: Vikipedi · Metin: yapay zeka</p>`;
+ const y=$('#yz');y.innerHTML=d?`<h3>${esc(d.baslik)}</h3><div>${esc(d.metin)}</div>`:adim===0?`<h3>${esc(t.baslik)}</h3><div>${esc(t.ozet)}</div>`:`<h3>Tablonun hikayesi</h3><div>${esc(t.hikaye)}</div><p class="src">Görsel: Wikimedia Commons (${esc(t.kaynak.lisans.split('|')[0].trim())}) · Bilgi: Vikipedi</p>`;
  y.style.animation='none';void y.offsetWidth;y.style.animation='';y.scrollTop=0;
  document.querySelectorAll('#nok i').forEach((e,i)=>e.classList.toggle('on',i===adim));
  $('#oyn').textContent=oynat?'❚❚':'▶';
- if(oynat&&adim<n+1)turZ=setTimeout(()=>turIleri(1),2800+y.textContent.length*48)}
+ if(oynat&&adim<n+1)turZ=setTimeout(()=>turIleri(1),adim===0?1400+y.textContent.length*30:2800+y.textContent.length*48)}
 function turIleri(f,el){if(el)oynat=false;adim=Math.max(0,Math.min(TBD.j.detaylar.length+1,adim+f));turGoster()}
 function turOynat(){oynat=!oynat;if(oynat&&adim>TBD.j.detaylar.length)adim=0;turGoster()}
 function turKapat(){clearTimeout(turZ);$('#tur').className=''}
